@@ -1,9 +1,7 @@
 #!/bin/sh
-# Placeholder start-stop-status script.
-#
-# When the real spksrc build toolchain is wired up (see README roadmap),
-# replace this hand-written pidfile logic with spksrc's common service
-# helper so process supervision isn't maintained by hand.
+# Hand-written start-stop-status script (no spksrc toolchain, no pm2).
+# DSM's package framework only supervises the on/off toggle and boot-time
+# start; this script is what actually tracks whether the process is alive.
 
 PACKAGE_NAME="InternxtSync"
 PACKAGE_DIR="/var/packages/${PACKAGE_NAME}/target"
@@ -12,33 +10,21 @@ APP_DIR="${PACKAGE_DIR}/app"
 # run-as "package"), so the pidfile must live under the package's own writable var/
 # dir (symlinked by DSM to /volume1/@appdata/<pkg>) instead.
 PID_FILE="/var/packages/${PACKAGE_NAME}/var/${PACKAGE_NAME}.pid"
-
-find_node() {
-  command -v node 2>/dev/null && return 0
-  for candidate in /usr/local/bin/node /var/packages/Node.js*/target/usr/local/bin/node; do
-    if [ -x "${candidate}" ]; then
-      echo "${candidate}"
-      return 0
-    fi
-  done
-  return 1
-}
+# Bundled at build time (see packaging/synology/build/build-spk.js) so the
+# package doesn't depend on a separately-installed Node.js package.
+NODE_BIN="${APP_DIR}/bin/node"
 
 start_daemon() {
   if [ -f "${PID_FILE}" ] && kill -0 "$(cat "${PID_FILE}")" 2>/dev/null; then
     echo "InternxtSync is already running."
     return 0
   fi
-  node_bin="$(find_node)"
-  if [ -z "${node_bin}" ]; then
-    # No Node runtime yet: there's no real daemon to run in this iteration
-    # (the welcome UI is served statically via dsmuidir), so this is a no-op
-    # rather than an install/start failure.
-    echo "InternxtSync: no Node runtime found, nothing to start yet."
-    return 0
+  if [ ! -x "${NODE_BIN}" ]; then
+    echo "InternxtSync: bundled Node runtime missing at ${NODE_BIN}"
+    exit 1
   fi
   cd "${APP_DIR}" || exit 1
-  "${node_bin}" dist/server.js >/dev/null 2>&1 &
+  "${NODE_BIN}" dist/server.js >/dev/null 2>&1 &
   echo $! > "${PID_FILE}"
 }
 

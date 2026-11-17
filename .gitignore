@@ -161,3 +161,6 @@ vite.config.ts.timestamp-*
 
 # Local virtual-DSM test data
 .dsm-test-data/
+
+# Cached bundled Node.js runtime tarball (downloaded by build-spk.js, not committed)
+.node-cache/
