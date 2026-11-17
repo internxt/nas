@@ -1,5 +1,5 @@
 {
-  "name": "@internxt/synology-sync-spk-builder",
+  "name": "@internxt/synology-spk-builder",
   "version": "0.1.0",
   "private": true,
   "description": "Build script that assembles the InternxtSync .spk package from app/ and the packaging/synology metadata",
