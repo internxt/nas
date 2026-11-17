@@ -1,0 +1,12 @@
+{
+  "name": "@internxt/synology-sync-spk-builder",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Build script that assembles the InternxtSync .spk package from app/ and the packaging/synology metadata",
+  "scripts": {
+    "build:spk": "node build-spk.js"
+  },
+  "devDependencies": {
+    "tar-stream": "^3.1.7"
+  }
+}
