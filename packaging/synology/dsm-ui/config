@@ -1,0 +1,12 @@
+{
+  ".url": {
+    "com.internxt.sync": {
+      "type": "url",
+      "icon": "images/app_{0}.png",
+      "title": "Internxt Sync",
+      "desc": "Sincroniza carpetas de tu NAS Synology con Internxt Drive.",
+      "url": "/webman/3rdparty/InternxtSync/index.html",
+      "allUsers": true
+    }
+  }
+}
