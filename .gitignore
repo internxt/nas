@@ -155,3 +155,9 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# Synology package build staging (dist/ is already covered above)
+.stage/
+
+# Local virtual-DSM test data
+.dsm-test-data/
