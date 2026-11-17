@@ -1,0 +1,75 @@
+#!/bin/sh
+# Placeholder start-stop-status script.
+#
+# When the real spksrc build toolchain is wired up (see README roadmap),
+# replace this hand-written pidfile logic with spksrc's common service
+# helper so process supervision isn't maintained by hand.
+
+PACKAGE_NAME="InternxtSync"
+PACKAGE_DIR="/var/packages/${PACKAGE_NAME}/target"
+APP_DIR="${PACKAGE_DIR}/app"
+# /var/run is root-owned; the package runs as its own restricted user (conf/privilege
+# run-as "package"), so the pidfile must live under the package's own writable var/
+# dir (symlinked by DSM to /volume1/@appdata/<pkg>) instead.
+PID_FILE="/var/packages/${PACKAGE_NAME}/var/${PACKAGE_NAME}.pid"
+
+find_node() {
+  command -v node 2>/dev/null && return 0
+  for candidate in /usr/local/bin/node /var/packages/Node.js*/target/usr/local/bin/node; do
+    if [ -x "${candidate}" ]; then
+      echo "${candidate}"
+      return 0
+    fi
+  done
+  return 1
+}
+
+start_daemon() {
+  if [ -f "${PID_FILE}" ] && kill -0 "$(cat "${PID_FILE}")" 2>/dev/null; then
+    echo "InternxtSync is already running."
+    return 0
+  fi
+  node_bin="$(find_node)"
+  if [ -z "${node_bin}" ]; then
+    # No Node runtime yet: there's no real daemon to run in this iteration
+    # (the welcome UI is served statically via dsmuidir), so this is a no-op
+    # rather than an install/start failure.
+    echo "InternxtSync: no Node runtime found, nothing to start yet."
+    return 0
+  fi
+  cd "${APP_DIR}" || exit 1
+  "${node_bin}" dist/server.js >/dev/null 2>&1 &
+  echo $! > "${PID_FILE}"
+}
+
+stop_daemon() {
+  if [ -f "${PID_FILE}" ]; then
+    kill "$(cat "${PID_FILE}")" 2>/dev/null
+    rm -f "${PID_FILE}"
+  fi
+}
+
+status_daemon() {
+  if [ -f "${PID_FILE}" ] && kill -0 "$(cat "${PID_FILE}")" 2>/dev/null; then
+    echo "running"
+    exit 0
+  fi
+  echo "stopped"
+  exit 1
+}
+
+case "$1" in
+  start)
+    start_daemon
+    ;;
+  stop)
+    stop_daemon
+    ;;
+  status)
+    status_daemon
+    ;;
+  *)
+    echo "Usage: $0 {start|stop|status}"
+    exit 1
+    ;;
+esac
