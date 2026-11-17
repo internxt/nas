@@ -1,0 +1,33 @@
+:root {
+  color-scheme: light dark;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: -apple-system, 'Segoe UI', Arial, sans-serif;
+  background: #f5f6fa;
+}
+
+.welcome {
+  text-align: center;
+  padding: 2.5rem;
+}
+
+.logo {
+  margin-bottom: 1.5rem;
+}
+
+h1 {
+  margin: 0 0 0.5rem;
+  font-size: 1.75rem;
+  color: #1a1a2e;
+}
+
+p {
+  margin: 0;
+  color: #555b6e;
+}
