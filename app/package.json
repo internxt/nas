@@ -1,5 +1,5 @@
 {
-  "name": "@internxt/nas-app",
+  "name": "@internxt/nas",
   "version": "0.1.0",
   "private": true,
   "description": "Internxt Sync UI (login, folder and sync mode configuration) for NAS platforms, shared between Synology and future QNAP packaging. Sync itself is handled by @internxt/sync-core.",
