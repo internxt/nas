@@ -1,1 +1,136 @@
-# nas
+# Internxt Sync for Synology NAS
+
+Native NAS app that will sync a folder on a Synology NAS with Internxt Drive. This is the base project: a packaging scaffold plus a minimal web UI showing the Internxt logo and a welcome message. No real sync engine yet.
+
+## Architecture
+
+The repo is split in two layers so most of the code can be reused for a future QNAP version:
+
+- **`app/`** — the reusable core (Node.js + TypeScript). Today it's just a small Express server that serves a static welcome page. Later it will also host the sync engine (filesystem watcher + Internxt API client). This layer has no dependency on Synology or QNAP APIs, so it can be reused as-is for QNAP.
+- **`packaging/synology/`** — Synology-specific packaging metadata (`INFO`, lifecycle scripts, `conf/`, `dsm-ui/` App Config + menu icons, package icons). This is what turns `app/` into an installable `.spk`. A `packaging/qnap/` layer can be added later following the same pattern (QDK/`qpkg.cfg` instead of `INFO`), without touching `app/`.
+
+### Why this split
+
+Synology (`.spk`, built with `spksrc`/`PkgCreate.py`) and QNAP (`.qpkg`, built with QDK/`qbuild`) use different, vendor-specific packaging formats and admin-panel UI frameworks (DSM vs QTS) that are **not** shareable. What *is* shareable is the app itself: a Node.js/TypeScript core whose static UI (`app/public/`) gets served directly by the vendor's own panel (DSM via the `dsmuidir` field in `INFO`, confirmed working — see below) instead of depending on either vendor's native UI widgets. Only the packaging layer (metadata + lifecycle scripts) differs per vendor. The Express server in `app/` is not needed to show this UI — it exists for the future sync daemon (local status/control), and could later also serve as an alternative entry point if needed.
+
+### How the DSM UI integration works (verified against a real DSM 7.2)
+
+`INFO` sets `dsmuidir="ui"`. DSM creates a symlink `/usr/syno/synoman/webman/3rdparty/InternxtSync -> /var/packages/InternxtSync/target/ui` at install time, and serves that directory directly over its own web server — confirmed by installing the package on a real (virtualized) DSM 7.2 and fetching `http://<nas>:5000/webman/3rdparty/InternxtSync/index.html`, which returned our actual welcome page. Our build copies `app/public/` into that `ui/` directory verbatim — no server round-trip needed for the welcome screen.
+
+Things that were wrong on the first few attempts and are now fixed (see "Testing against a real DSM" below for how this was found):
+
+- `conf/privilege` isn't free-form JSON. The only confirmed working shape is `{"defaults": {"run-as": "package"}}` — any other key (we originally guessed `defaultrunasusr`) makes the install fail with error 319 ("invalid package privilege content").
+- `install_dep_packages="Node.js_v20"` made install fail with error 268 ("dependent packages are not ready") the first time, not because the name was wrong, but because Node.js wasn't installed on the test DSM yet at that point. We wrongly assumed the name was bad and dropped the dependency instead of just installing Node first. Once `Node.js_v20` was actually installed and we re-added the same `install_dep_packages` value, it worked. Lesson: this error means "the dependency isn't satisfied right now", not "this dependency name is invalid", so don't drop a declared dependency on that error alone. (Later moved to `Node.js_v22`, see below.)
+- `WIZARD_UIFILES/install_uifile` is optional, and our guessed schema made install fail with error 276 ("failed to load install wizard"). Removed rather than guessing further; add it back with the real schema if a custom install step is ever needed.
+- The outer `.spk` being a **plain, uncompressed tar** (no official source confirmed this, only community consensus) is now empirically confirmed: `synopkg install` accepted it as built.
+
+### Making Package Center's "Open" button work (confirmed against the real DSM developer guide)
+
+`dsmuidir` alone only gets you a static page reachable by URL — Package Center's app icon and its "Open" button come from a separate mechanism, confirmed from `help.synology.com/developer-guide/integrate_dsm/{desktopapp,config}.html`:
+
+- `INFO` needs `dsmappname="com.internxt.sync"` — the id of the app entry that opens when "Open" is clicked.
+- `ui/config` (inside `dsmuidir`) declares that app under a top-level `.url` key:
+  ```json
+  { ".url": { "com.internxt.sync": {
+    "type": "url", "title": "Internxt Sync", "desc": "...",
+    "icon": "images/app_{0}.png",
+    "url": "3rdparty/InternxtSync/index.html",
+    "allUsers": true
+  } } }
+  ```
+  `url` can be a relative path under DSM's `webman/` root — we point it at our own already-confirmed-working static page instead of an absolute `http://host:port` address, so "Open" works without needing the Express server (or Node) running at all.
+- `icon` needs actual files at `images/app_16.png`, `app_24.png`, `app_32.png`, `app_48.png`, `app_64.png`, `app_72.png`, `app_256.png` (the `{0}` placeholder). These live in `packaging/synology/dsm-ui/images/` (currently placeholders, same as the package icons) and get merged into `ui/` at build time alongside `app/public/`.
+
+### Process management
+
+Neither DSM nor QTS automatically supervises arbitrary processes. Their package frameworks provide the on/off toggle and boot-time start, but delegate to the package's own `start-stop-status` script (Synology) / service program (QNAP) to track whether the process is alive. Synology's `spksrc` toolkit ships a common `start-stop-status` template with pidfile handling already implemented, which would be the better long-term choice — but since this iteration doesn't set up the full `spksrc` toolchain, `packaging/synology/scripts/start-stop-status` is currently a small hand-written script with its own pidfile logic. No pm2, no custom fork/detached/lockfile dance like in the `cli` repo — that complexity exists there only because it runs without any OS-level service manager behind it.
+
+Two real bugs were found here by actually running `synopkg start`, not just installing:
+
+1. First version of this script tried to exec `node` unconditionally and made `synopkg start` fail (error 272, which Package Center shows as "needs repair") whenever Node wasn't present. Fixed: it now looks for a Node binary (`command -v node`, falling back to a couple of known install paths) and, if none is found, logs and exits 0 instead of failing.
+2. Once Node *was* present (`Node.js_v20`, re-added to `install_dep_packages` — see above, that name was correct all along, it just needs the dependency actually installed) and the script found it, `synopkg start` *still* failed with the same error. Root cause: the pidfile lived at `/var/run/InternxtSync.pid`, but the package runs as its own restricted user (`conf/privilege` → `run-as: package`) which has no write access to `/var/run` (root-owned). Node actually started fine; the script only failed afterwards trying to `echo $! > /var/run/...`, and `synopkg` treated that as a start failure. Fixed by moving the pidfile to `/var/packages/InternxtSync/var/InternxtSync.pid` — the package's own writable data directory (symlinked by DSM to `/volume1/@appdata/InternxtSync`).
+
+After both fixes, `synopkg start InternxtSync` returns `"status":"running","success":true`, `synopkg status` reports `running`, and `curl http://localhost:8080/` (the Express server, not just the static `dsmuidir` page) returns 200 — confirmed end-to-end on the real virtualized DSM. Neither panel auto-restarts a crashed process though — that's a reliability decision for whenever the real sync daemon exists.
+
+## Running locally (UI only, no packaging)
+
+```sh
+cd app
+npm install
+npm run build
+npm start
+```
+
+Open `http://localhost:8080` — you should see the Internxt logo placeholder and a welcome message.
+
+## Building the installable `.spk`
+
+```sh
+cd packaging/synology/build
+npm install
+npm run build:spk
+```
+
+This builds `app/` (tsc), assembles the install payload (production-only `node_modules`, isolated from `app/`'s dev install), packs `package.tgz`, and wraps everything into `packaging/synology/dist/InternxtSync-<version>.spk`. The script is plain Node (using `tar-stream` to set Unix file modes explicitly — e.g. `scripts/start-stop-status` needs `0755`, which Windows' filesystem can't express), so it runs the same way on Windows, macOS or Linux.
+
+This has been verified both structurally (valid outer tar, valid gzip `package.tgz`, correct file modes, `INFO` parses) **and** by actually installing it on a real virtualized DSM 7.2 (see below) — `synopkg install` succeeds and the welcome UI is reachable through DSM's own web server.
+
+## Testing against a real DSM (Docker)
+
+This repo was validated against [`vdsm/virtual-dsm`](https://hub.docker.com/r/vdsm/virtual-dsm), which boots an actual DSM 7.2 inside a QEMU VM under Docker. Requires **KVM**, which Docker Desktop doesn't expose by default on Windows.
+
+### One-time host setup (Windows + Docker Desktop/WSL2)
+
+KVM wasn't available in Docker Desktop's WSL2 VM out of the box here. Fix:
+
+1. Create `%USERPROFILE%\.wslconfig`:
+   ```ini
+   [wsl2]
+   nestedVirtualization=true
+   ```
+2. `wsl --shutdown`, then restart Docker Desktop.
+3. The `kvm` module may still need a manual nudge the first time: `wsl -d docker-desktop -- sh -c "modprobe kvm; modprobe kvm_intel"`, then confirm with `wsl -d docker-desktop -- ls -la /dev/kvm`.
+4. Sanity check from a container: `docker run --rm --device=/dev/kvm alpine ls -la /dev/kvm` (on Windows, run this via PowerShell, not Git Bash — Git Bash mangles `/dev/kvm` into a Windows path).
+
+### Boot the virtual DSM
+
+```powershell
+docker run -d --name internxt-dsm-test `
+  -e "RAM_SIZE=2G" -e "CPU_CORES=2" -e "DISK_SIZE=16G" `
+  -p 5000:5000 -p 2222:22 `
+  --device=/dev/kvm --device=/dev/net/tun --cap-add NET_ADMIN `
+  -v "<repo>\.dsm-test-data:/storage" `
+  --stop-timeout 120 `
+  docker.io/vdsm/virtual-dsm
+```
+
+- Port 5000 is the DSM web UI; port 2222→22 is SSH (not in the Docker Hub example — add it if you want to script installs instead of using Package Center by hand).
+- First boot downloads and installs DSM itself (a few minutes) — watch `docker logs -f internxt-dsm-test`.
+- Open `http://localhost:5000`, complete the setup wizard (any admin user/password — it's a disposable test VM), then enable SSH in Control Panel → Terminal & SNMP.
+- The install state lives in the bind-mounted volume, so stopping/recreating the container (e.g. to add a port mapping) doesn't lose it.
+
+### Install the `.spk` via SSH
+
+The sshd here has no `sftp` subsystem, so upload by piping bytes into `cat` over a plain exec channel instead of using sftp. `synopkg` isn't on the default `PATH` — use the full path `/usr/syno/bin/synopkg`. Useful commands once SSH'd in:
+
+```sh
+synopkg="/usr/syno/bin/synopkg"
+$synopkg install /tmp/InternxtSync-<version>.spk   # needs sudo
+$synopkg status InternxtSync
+$synopkg start InternxtSync                         # will fail today, see "Process management"
+cat /var/log/synopkg.log                             # install/start history
+ls -la /usr/syno/synoman/webman/3rdparty/            # confirms the InternxtSync symlink
+```
+
+Then confirm the UI itself: `curl http://localhost:5000/webman/3rdparty/InternxtSync/index.html` should return the welcome page.
+
+### Tearing down
+
+`docker rm -f internxt-dsm-test` and delete the bind-mounted storage directory. Revert `.wslconfig` if you don't want nested virtualization enabled permanently (it has no real downside, just leaving it documented here for anyone who wants a clean host afterward).
+
+## Roadmap
+
+1. **Sync engine** — build the actual filesystem watcher + Internxt Drive sync logic inside `app/`, reusing patterns and services from `cli` (`src/services/auth.service.ts`, `src/services/sdk-manager.service.ts` for authentication against `@internxt/sdk`; `src/services/network/upload` and `download.service.ts` for encrypted transfers; `src/services/local-filesystem/local-filesystem.service.ts` for local I/O; `src/services/database/` as a base for a local sync-state index). The `cli` repo has no existing bidirectional sync engine (only a WebDAV server), so this needs to be built from scratch.
+2. **Decide on Node distribution long-term** - depending on the vendor `Node.js_v22` package (current approach, confirmed working with `v20`, switched to `v22` since it's now available on Synology) is simplest but means users must install that package separately. Bundling a Node binary per architecture inside our own `.spk` would be more self-contained but heavier. Revisit once there's a real daemon with real resource/startup-time requirements.
+3. **Real brand assets** — replace the placeholder icons with the official Internxt logo in the required sizes (256x256, 120x120, 72x72, 32x32, plus the `dsm-ui/images/app_*.png` menu icon set).
+4. **QNAP packaging** — add `packaging/qnap/` (QDK, `qpkg.cfg`) reusing `app/` without changes.
