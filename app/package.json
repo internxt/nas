@@ -1,5 +1,6 @@
 {
   "name": "@internxt/nas",
+  "clientName": "internxt-nas",
   "version": "0.1.0",
   "private": true,
   "description": "Internxt Sync UI (login, folder and sync mode configuration) for NAS platforms, shared between Synology and future QNAP packaging. Sync itself is handled by @internxt/sync-core.",
@@ -14,16 +15,17 @@
     "dev": "ts-node src/server.ts"
   },
   "dependencies": {
+    "@internxt/sync-core": "file:../../sync-core",
     "express": "5.2.1"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
-    "@types/node": "^22.13.0",
+    "@types/node": "^24.19.2",
     "rimraf": "^6.1.3",
     "ts-node": "^10.9.2",
     "typescript": "^5.7.3"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=24"
   }
 }

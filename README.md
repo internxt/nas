@@ -1,12 +1,12 @@
 # Internxt Sync for Synology NAS
 
-Native NAS app that will sync a folder on a Synology NAS with Internxt Drive. This is the base project: a packaging scaffold plus a minimal web UI showing the Internxt logo and a welcome message. No real sync engine yet.
+Native NAS app that syncs a folder on a Synology NAS with Internxt Drive. The web UI (`app/`) handles login, folder selection and sync mode, and drives the sync engine from the sibling [`@internxt/sync-core`](../sync-core) package. The Synology packaging has not been updated for the new app yet (see "Status" below).
 
 ## Architecture
 
 The repo is split in two layers so most of the code can be reused for a future QNAP version:
 
-- **`app/`** — the reusable frontend (Node.js + TypeScript): login, NAS folder selection, sync mode configuration, served via a small Express server. Today it's just a static welcome page. The actual sync engine lives outside this repo, in the sibling [`@internxt/sync-core`](../sync-core) package, which `app/` will consume as a plain dependency — see the Roadmap. This layer has no dependency on Synology or QNAP APIs, so it can be reused as-is for QNAP.
+- **`app/`**: the reusable app (Node.js + TypeScript). An Express server serves the UI from `app/public/` and a small JSON API, and runs `@internxt/sync-core` in the same process. It has no dependency on Synology or QNAP APIs, so it can be reused as-is for QNAP. See "The app" below.
 - **`packaging/synology/`** — Synology-specific packaging metadata (`INFO`, lifecycle scripts, `conf/`, `dsm-ui/` App Config + menu icons, package icons). This is what turns `app/` into an installable `.spk`. A `packaging/qnap/` layer can be added later following the same pattern (QDK/`qpkg.cfg` instead of `INFO`), without touching `app/`.
 
 ### Why this split
@@ -65,16 +65,31 @@ Trade-offs, stated plainly:
 - **Bigger package.** The `.spk` grew from ~650KB to ~46MB (gzip-compressed; the raw bundled binary is ~127MB, Node's official build, not stripped). Accepted cost for not depending on a separately-installed package.
 - **Download is cached, not committed.** The Node tarball is fetched into `packaging/synology/build/.node-cache/` (gitignored) and reused across builds as long as its checksum matches; it is never committed to git, since the binary (~45-58MB depending on compression) would sit right at/over GitHub's 100MB-per-file limit once extracted, and vendoring a binary blob in git history is the wrong move anyway versus re-fetching a checksum-pinned release at build time.
 
-## Running locally (UI only, no packaging)
+## The app
+
+- **Login** is email, password and 2FA code, ported from the CLI's `login-legacy` flow and done by `@internxt/sync-core`. It can't reuse drive-web's SSO like the CLI's default login does, because drive-web only redirects the credentials to `http://127.0.0.1` (`TRUSTED_LOCALHOST_HOSTNAMES` in drive-web), and when the UI is opened from another device that address isn't the NAS. It goes through the CLI login endpoint, so Drive applies the same plan check as for the CLI and rclone.
+- **The whole Internxt Drive** syncs with the one NAS folder you pick. The folder picker only browses the NAS volumes (`/volumeN`, or your home directory when running elsewhere).
+- **Sync modes:** bidirectional, upload-only (the NAS is the source and nothing is ever deleted from it) and download-only (Drive is the source and nothing is ever deleted from it).
+- **State** lives in the data dir (`INTERNXT_DATA_DIR`, default `app/.data/`): encrypted credentials, the sync index and `settings.json`. If sync was running when the app stopped, it resumes on the next start, so it survives NAS reboots.
+- **Access:** the server only listens on `127.0.0.1`. On Synology the plan is for DSM's own web server to authenticate the admin and proxy to it (not built yet). State-changing API calls must be `application/json`, which a cross-site form can't send.
+
+## Running locally (no packaging)
+
+`@internxt/sync-core` must be checked out next to this repo and built (`npm install && npm run build` in `../sync-core`).
 
 ```sh
 cd app
+cp .env.example .env   # same keys and values as the CLI's .env
 npm install
 npm run build
 npm start
 ```
 
-Open `http://localhost:8080` — you should see the Internxt logo placeholder and a welcome message.
+Open `http://127.0.0.1:8080`.
+
+## Status
+
+The `.spk` build has not been updated for the new app yet and won't produce a working package until it is. It still needs to bundle `@internxt/sync-core` (today a `file:` dependency on the sibling repo) and `app/.env`, point Package Center's "Open" button at the app instead of the old static page, and add the DSM proxy described above.
 
 ## Building the installable `.spk`
 

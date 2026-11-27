@@ -164,3 +164,6 @@ vite.config.ts.timestamp-*
 
 # Cached bundled Node.js runtime tarball (downloaded by build-spk.js, not committed)
 .node-cache/
+
+# Local dev data dir of the app (credentials, sync index, settings)
+.data/
