@@ -1,0 +1,10 @@
+#!/bin/sh
+# DSM keeps the package's var/ dir on uninstall. Remove the app's data (encrypted
+# credentials, their key, sync index, settings) so uninstalling also logs out.
+# Upgrades keep it. The InternxtSync shared folder with the user's files is left alone.
+
+if [ "${SYNOPKG_PKG_STATUS}" = "UNINSTALL" ]; then
+  VAR_DIR="/var/packages/InternxtSync/var"
+  rm -f "${VAR_DIR}/credentials.enc" "${VAR_DIR}/installation_id" "${VAR_DIR}/sync-state.db" "${VAR_DIR}/settings.json"
+fi
+exit 0

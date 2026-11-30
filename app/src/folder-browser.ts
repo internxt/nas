@@ -1,4 +1,5 @@
-import { readdir, realpath, stat } from 'node:fs/promises';
+import { constants } from 'node:fs';
+import { access, readdir, realpath, stat } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -43,6 +44,12 @@ export class FolderBrowser {
 
     const roots = await Promise.all((await FolderBrowser.getRoots()).map((root) => realpath(root).catch(() => root)));
     return roots.some((root) => isInside(real, root)) ? real : undefined;
+  };
+
+  public static readonly isWritable = async (folder: string): Promise<boolean> => {
+    return access(folder, constants.R_OK | constants.W_OK)
+      .then(() => true)
+      .catch(() => false);
   };
 
   public static readonly list = async (requestedPath: string): Promise<FolderListing | undefined> => {

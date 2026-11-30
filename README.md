@@ -11,11 +11,11 @@ The repo is split in two layers so most of the code can be reused for a future Q
 
 ### Why this split
 
-Synology (`.spk`, built with `spksrc`/`PkgCreate.py`) and QNAP (`.qpkg`, built with QDK/`qbuild`) use different, vendor-specific packaging formats and admin-panel UI frameworks (DSM vs QTS) that are **not** shareable. What *is* shareable is the app itself: a Node.js/TypeScript core whose static UI (`app/public/`) gets served directly by the vendor's own panel (DSM via the `dsmuidir` field in `INFO`, confirmed working — see below) instead of depending on either vendor's native UI widgets. Only the packaging layer (metadata + lifecycle scripts) differs per vendor. The Express server in `app/` is not needed to show this welcome page — it exists to drive `@internxt/sync-core` once that's wired in (login, config, status endpoints), and could later also serve as an alternative entry point if needed.
+Synology (`.spk`, built with `spksrc`/`PkgCreate.py`) and QNAP (`.qpkg`, built with QDK/`qbuild`) use different, vendor-specific packaging formats and admin-panel UI frameworks (DSM vs QTS) that are **not** shareable. What *is* shareable is the app itself: a Node.js/TypeScript server with its own web UI (`app/`), reached through the vendor's panel instead of depending on either vendor's native UI widgets. Only the packaging layer (metadata, lifecycle scripts and the small proxy that sits behind the panel's login) differs per vendor.
 
 ### How the DSM UI integration works (verified against a real DSM 7.2)
 
-`INFO` sets `dsmuidir="ui"`. DSM creates a symlink `/usr/syno/synoman/webman/3rdparty/InternxtSync -> /var/packages/InternxtSync/target/ui` at install time, and serves that directory directly over its own web server — confirmed by installing the package on a real (virtualized) DSM 7.2 and fetching `http://<nas>:5000/webman/3rdparty/InternxtSync/index.html`, which returned our actual welcome page. Our build copies `app/public/` into that `ui/` directory verbatim — no server round-trip needed for the welcome screen.
+`INFO` sets `dsmuidir="ui"`. DSM creates a symlink `/usr/syno/synoman/webman/3rdparty/InternxtSync -> /var/packages/InternxtSync/target/ui` at install time, and serves that directory directly over its own web server — confirmed by installing the package on a real (virtualized) DSM 7.2 and fetching `http://<nas>:5000/webman/3rdparty/InternxtSync/index.html`, which returned our welcome page at the time. That directory now holds the App Config, the menu icons and the `index.cgi` proxy instead (see "DSM integration").
 
 Things that were wrong on the first few attempts and are now fixed (see "Testing against a real DSM" below for how this was found):
 
@@ -71,7 +71,7 @@ Trade-offs, stated plainly:
 - **The whole Internxt Drive** syncs with the one NAS folder you pick. The folder picker only browses the NAS volumes (`/volumeN`, or your home directory when running elsewhere).
 - **Sync modes:** bidirectional, upload-only (the NAS is the source and nothing is ever deleted from it) and download-only (Drive is the source and nothing is ever deleted from it).
 - **State** lives in the data dir (`INTERNXT_DATA_DIR`, default `app/.data/`): encrypted credentials, the sync index and `settings.json`. If sync was running when the app stopped, it resumes on the next start, so it survives NAS reboots.
-- **Access:** the server only listens on `127.0.0.1`. On Synology the plan is for DSM's own web server to authenticate the admin and proxy to it (not built yet). State-changing API calls must be `application/json`, which a cross-site form can't send.
+- **Access:** the server only listens on `127.0.0.1`. On Synology, DSM's own web server authenticates the admin and proxies to it (see "DSM integration" below). State-changing API calls must be `application/json`, which a cross-site form can't send.
 
 ## Running locally (no packaging)
 
@@ -87,9 +87,16 @@ npm start
 
 Open `http://127.0.0.1:8080`.
 
-## Status
+## DSM integration (verified on DSM 7.2.2)
 
-The `.spk` build has not been updated for the new app yet and won't produce a working package until it is. It still needs to bundle `@internxt/sync-core` (today a `file:` dependency on the sibling repo) and `app/.env`, point Package Center's "Open" button at the app instead of the old static page, and add the DSM proxy described above.
+- **Proxy:** `packaging/synology/dsm-ui/index.cgi` is a CGI that DSM runs for `/webman/3rdparty/InternxtSync/index.cgi/<path>`, using the bundled Node as its interpreter. It forwards to the app on `127.0.0.1:38765`. Package Center's "Open" button points at it, and only admins see the app icon (`allUsers: false`).
+- **Who gets in:** the page itself is static and served to anyone. `/api/` requests go through DSM's `authenticate.cgi` and must come from a member of `administrators`.
+- **SynoToken:** on DSM 7, `authenticate.cgi` rejects a request that carries only the session cookie. It also needs the session's SynoToken. The page gets it from `/webman/login.cgi` (same origin, session cookie) and sends it as `X-SYNO-TOKEN` on every API call, which also acts as CSRF protection.
+- **Error statuses:** DSM's nginx replaces the body of 403, 404, 500, 502 and 503 responses with its own error page, so the proxy sends those as 422 and the JSON error code survives. 400, 401, 402, 409, 415 and 422 pass through untouched.
+- **Request bodies:** DSM doesn't close the CGI's stdin after the request body, so the proxy reads exactly `CONTENT_LENGTH` bytes.
+- **Shared folder:** `conf/resource` declares a `data-share`, so installing creates an `InternxtSync` shared folder with read/write for the package user and admins. Any other folder needs the `InternxtSync` system internal user added to its permissions. The app checks this when a folder is chosen and explains it in the UI.
+- **App data:** the app's data (encrypted credentials, their key, sync index, settings) lives in `/var/packages/InternxtSync/var`, which DSM keeps on uninstall. `scripts/preuninst` removes it on a real uninstall, so uninstalling also logs out. The `InternxtSync` share with the user's files is kept.
+- **Build inputs:** the build bundles a real copy of `@internxt/sync-core` (installed with `--install-links`, since the `file:` path doesn't resolve from the payload) and `app/.env` (mode `0600`, owned by the package user after install). It fails if `app/.env` is missing.
 
 ## Building the installable `.spk`
 
@@ -150,7 +157,7 @@ cat /var/log/synopkg.log                             # install/start history
 ls -la /usr/syno/synoman/webman/3rdparty/            # confirms the InternxtSync symlink
 ```
 
-Then confirm the UI itself: `curl http://localhost:5000/webman/3rdparty/InternxtSync/index.html` should return the welcome page.
+Then confirm the UI itself: `curl http://localhost:5000/webman/3rdparty/InternxtSync/index.cgi/` should return the app's page, and `.../index.cgi/api/state` should return `dsm-session-required` without a DSM session.
 
 ### Tearing down
 

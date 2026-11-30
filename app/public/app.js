@@ -7,21 +7,48 @@ const STATUS_LABELS = {
   error: 'Error',
 };
 
+const BLOCKING_ERRORS = ['dsm-session-required', 'dsm-admin-required', 'app-not-running'];
+const ERROR_MESSAGES = {
+  'invalid-credentials': 'Correo, contraseña o código de verificación incorrectos.',
+  'plan-not-allowed': 'Tu plan de Internxt no incluye el acceso desde esta aplicación.',
+  'two-factor-required': 'Introduce el código de verificación en dos pasos.',
+  unknown: 'No se pudo conectar con Internxt. Inténtalo de nuevo.',
+  'not-logged-in': 'Inicia sesión en tu cuenta de Internxt.',
+  'invalid-local-root-path': 'Elige una carpeta que exista en un volumen del NAS.',
+  'folder-not-found': 'Esa carpeta no existe o está fuera de los volúmenes del NAS.',
+  'folder-not-writable':
+    'La app no tiene permiso de lectura y escritura en esa carpeta. En Synology, dáselo en Panel de control > Carpeta compartida > Editar > Permisos > Usuario interno del sistema > InternxtSync.',
+};
+
 const $ = (id) => document.getElementById(id);
 let pollTimer;
 let dialogPath = '';
 let dialogParent = null;
+let dsmToken = null;
+
+// On Synology the API is behind DSM's session check, which needs the session's SynoToken.
+// Elsewhere this endpoint doesn't exist and no token is sent.
+async function loadDsmToken() {
+  try {
+    const response = await fetch('/webman/login.cgi', { credentials: 'same-origin' });
+    dsmToken = (await response.json()).SynoToken ?? null;
+  } catch {
+    dsmToken = null;
+  }
+}
 
 // Relative URLs on purpose: on Synology this page is served under DSM's proxy path.
 async function api(method, url, body) {
+  const headers = method === 'GET' ? {} : { 'Content-Type': 'application/json' };
+  if (dsmToken) headers['X-SYNO-TOKEN'] = dsmToken;
   const response = await fetch(url, {
     method,
-    headers: method === 'GET' ? {} : { 'Content-Type': 'application/json' },
+    headers,
     body: method === 'GET' ? undefined : JSON.stringify(body ?? {}),
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const error = new Error(data.error?.message ?? `Error HTTP ${response.status}`);
+    const error = new Error(ERROR_MESSAGES[data.error?.code] ?? data.error?.message ?? `Error HTTP ${response.status}`);
     error.code = data.error?.code;
     throw error;
   }
@@ -107,10 +134,20 @@ function render(state) {
   show($('activity-empty'), state.recent.length === 0);
 }
 
+function showBlockingMessage(message) {
+  stopPolling();
+  show($('login-view'), false);
+  show($('app-view'), false);
+  show($('account'), false);
+  $('loading').textContent = message;
+  show($('loading'), true);
+}
+
 async function refresh() {
   try {
     render(await api('GET', 'api/state'));
   } catch (error) {
+    if (BLOCKING_ERRORS.includes(error.code)) return showBlockingMessage(error.message);
     console.error(error);
   }
 }
@@ -226,4 +263,4 @@ $('dialog-select').addEventListener('click', async (event) => {
   }
 });
 
-refresh();
+loadDsmToken().then(refresh);

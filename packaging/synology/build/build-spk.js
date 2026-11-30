@@ -18,6 +18,8 @@ const tarStream = require('tar-stream');
 
 const SYNOLOGY_DIR = path.resolve(__dirname, '..');
 const APP_DIR = path.resolve(SYNOLOGY_DIR, '..', '..', 'app');
+const SYNC_CORE_DIR = path.resolve(APP_DIR, '..', '..', 'sync-core');
+const ENV_FILE = path.join(APP_DIR, '.env');
 const STAGE_DIR = path.join(SYNOLOGY_DIR, '.stage');
 const OUT_DIR = path.join(SYNOLOGY_DIR, 'dist');
 
@@ -154,7 +156,12 @@ async function main() {
   fs.rmSync(OUT_DIR, { recursive: true, force: true });
   fs.mkdirSync(OUT_DIR, { recursive: true });
 
-  console.log('== 1/6: building app (tsc) ==');
+  if (!fs.existsSync(ENV_FILE)) {
+    throw new Error(`${ENV_FILE} is missing. Copy app/.env.example to app/.env and fill it in.`);
+  }
+
+  console.log('== 1/6: building sync-core and app (tsc) ==');
+  run('npm run build', SYNC_CORE_DIR);
   run('npm run build', APP_DIR);
 
   console.log('\n== 2/6: assembling payload (what gets extracted to target/) ==');
@@ -165,20 +172,21 @@ async function main() {
 
   fs.cpSync(path.join(APP_DIR, 'dist'), path.join(payloadAppDir, 'dist'), { recursive: true });
   fs.cpSync(path.join(APP_DIR, 'public'), path.join(payloadAppDir, 'public'), { recursive: true });
-  fs.copyFileSync(path.join(APP_DIR, 'package.json'), path.join(payloadAppDir, 'package.json'));
-  const lockfile = path.join(APP_DIR, 'package-lock.json');
-  if (fs.existsSync(lockfile)) {
-    fs.copyFileSync(lockfile, path.join(payloadAppDir, 'package-lock.json'));
-  }
-  // Production-only node_modules, installed in isolation so the app/ dev install
-  // (which has devDependencies needed to build) is left untouched.
-  run('npm ci --omit=dev', payloadAppDir);
+  fs.copyFileSync(ENV_FILE, path.join(payloadAppDir, '.env'));
+  fs.copyFileSync(path.join(APP_DIR, 'package-lock.json'), path.join(payloadAppDir, 'package-lock.json'));
+
+  // app/ depends on the sibling sync-core through a relative file: path, which
+  // doesn't resolve from here. Point it at the absolute path and install with
+  // --install-links so the package gets a real copy instead of a symlink.
+  const appPackage = JSON.parse(fs.readFileSync(path.join(APP_DIR, 'package.json'), 'utf8'));
+  appPackage.dependencies['@internxt/sync-core'] = `file:${SYNC_CORE_DIR.split(path.sep).join('/')}`;
+  fs.writeFileSync(path.join(payloadAppDir, 'package.json'), JSON.stringify(appPackage, null, 2));
+  run('npm install --omit=dev --install-links', payloadAppDir);
   fs.rmSync(path.join(payloadAppDir, 'package-lock.json'), { force: true });
 
-  // Static files DSM serves directly via INFO's dsmuidir="ui". Merge the generic
-  // welcome page (app/public, reusable for QNAP) with the DSM-specific App Config
-  // + menu icons (dsm-ui) that make Package Center's "Open" button work.
-  fs.cpSync(path.join(APP_DIR, 'public'), payloadUiDir, { recursive: true });
+  // DSM serves this directory itself (INFO's dsmuidir="ui"): the App Config and
+  // menu icons behind Package Center's "Open" button, plus index.cgi, which
+  // checks the DSM session and proxies to the app.
   fs.cpSync(path.join(SYNOLOGY_DIR, 'dsm-ui'), payloadUiDir, { recursive: true });
 
   console.log('\n== 3/6: bundling Node.js runtime ==');
@@ -194,6 +202,8 @@ async function main() {
     rootEntries: ['app', 'ui'],
     modeOverrides: {
       'app/bin/node': 0o755,
+      'app/.env': 0o600,
+      'ui/index.cgi': 0o755,
     },
     gzip: true,
   });
@@ -222,6 +232,7 @@ async function main() {
     rootEntries: ['INFO', 'package.tgz', 'scripts', 'conf', 'PACKAGE_ICON.PNG', 'PACKAGE_ICON_256.PNG'],
     modeOverrides: {
       'scripts/start-stop-status': 0o755,
+      'scripts/preuninst': 0o755,
     },
     gzip: false,
   });

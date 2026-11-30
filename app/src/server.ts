@@ -141,6 +141,9 @@ app.put('/api/settings', async (req, res) => {
   if (localRootPath !== undefined) {
     const folder = typeof localRootPath === 'string' ? await FolderBrowser.resolveAllowed(localRootPath) : undefined;
     if (!folder) throw new HttpError(400, 'invalid-local-root-path', 'Choose an existing folder on a NAS volume');
+    if (!(await FolderBrowser.isWritable(folder))) {
+      throw new HttpError(403, 'folder-not-writable', 'The app has no read and write permission on that folder');
+    }
 
     const wasRunning = SettingsStore.instance.read().syncEnabled;
     await engine.stop();

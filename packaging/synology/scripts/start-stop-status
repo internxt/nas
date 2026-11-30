@@ -9,10 +9,14 @@ APP_DIR="${PACKAGE_DIR}/app"
 # /var/run is root-owned; the package runs as its own restricted user (conf/privilege
 # run-as "package"), so the pidfile must live under the package's own writable var/
 # dir (symlinked by DSM to /volume1/@appdata/<pkg>) instead.
-PID_FILE="/var/packages/${PACKAGE_NAME}/var/${PACKAGE_NAME}.pid"
+VAR_DIR="/var/packages/${PACKAGE_NAME}/var"
+PID_FILE="${VAR_DIR}/${PACKAGE_NAME}.pid"
+LOG_FILE="${VAR_DIR}/${PACKAGE_NAME}.log"
 # Bundled at build time (see packaging/synology/build/build-spk.js) so the
 # package doesn't depend on a separately-installed Node.js package.
 NODE_BIN="${APP_DIR}/bin/node"
+# Must match APP_PORT in dsm-ui/index.cgi. The app only listens on localhost.
+APP_PORT=38765
 
 start_daemon() {
   if [ -f "${PID_FILE}" ] && kill -0 "$(cat "${PID_FILE}")" 2>/dev/null; then
@@ -24,7 +28,7 @@ start_daemon() {
     exit 1
   fi
   cd "${APP_DIR}" || exit 1
-  "${NODE_BIN}" dist/server.js >/dev/null 2>&1 &
+  PORT="${APP_PORT}" INTERNXT_DATA_DIR="${VAR_DIR}" "${NODE_BIN}" dist/server.js >"${LOG_FILE}" 2>&1 &
   echo $! > "${PID_FILE}"
 }
 
