@@ -7,6 +7,74 @@
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
+    <div class="auth-page" id="login-view" hidden>
+      <div class="auth-bg" aria-hidden="true">
+        <div class="orb orb-tl"></div>
+        <div class="orb orb-tr"></div>
+        <div class="orb orb-bl"></div>
+        <div class="orb orb-br"></div>
+      </div>
+
+      <div class="auth-logo">
+        <svg width="112" viewBox="0 0 78 8" fill="currentColor" role="img" aria-label="Internxt">
+          <path d="M1.66857 8H0V0H1.66857V8Z" />
+          <path d="M12.3242 5.50857V0H13.9813V8H12.2785L8.25562 2.48V8H6.58705V0H8.28991L12.3242 5.50857Z" />
+          <path d="M18.2824 0H24.0081V1.47429H21.9738V8H20.3167V1.47429H18.2824V0Z" />
+          <path d="M33.2134 0V1.47429H29.9677V3.18857H32.7677V4.66286H29.9677V6.52571H33.2134V8H28.2991V0H33.2134Z" />
+          <path d="M44.3458 8H42.3229L40.0829 4.70857H39.5458V8H37.8772V0H41.1001C41.9229 0 42.5515 0.220952 42.9858 0.662857C43.4277 1.10476 43.6487 1.68381 43.6487 2.4C43.6487 3.56571 43.0696 4.2781 41.9115 4.53714L44.3458 8ZM39.5458 3.34857H40.8601C41.2258 3.34857 41.5039 3.27619 41.6944 3.13143C41.8925 2.97905 41.9915 2.73524 41.9915 2.4C41.9915 2.07238 41.8925 1.83619 41.6944 1.69143C41.5039 1.54667 41.2258 1.47429 40.8601 1.47429H39.5458V3.34857Z" />
+          <path d="M54.3979 5.50857V0H56.055V8H54.3521L50.3293 2.48V8H48.6607V0H50.3636L54.3979 5.50857Z" />
+          <path d="M64.8818 3.87429L67.6475 8H65.7275L63.9789 5.25714L62.2418 8H60.3332L63.0875 3.88571L60.4818 0H62.3789L63.9789 2.50286L65.5904 0H67.4989L64.8818 3.87429Z" />
+          <path d="M71.307 0H77.0327V1.47429H74.9984V8H73.3412V1.47429H71.307V0Z" />
+        </svg>
+      </div>
+
+      <div class="auth-center">
+        <div class="auth-card">
+          <h1>Iniciar Sesión</h1>
+          <form id="login-form" novalidate>
+            <label for="login-email">Correo electrónico</label>
+            <input class="inxt-input" id="login-email" type="email" name="email" autocomplete="username" required />
+            <label for="login-password">Contraseña</label>
+            <div class="password-field">
+              <input class="inxt-input" id="login-password" type="password" name="password" autocomplete="current-password" required />
+              <button type="button" class="password-toggle" id="password-toggle" aria-label="Mostrar contraseña">
+                <svg class="icon-hidden" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
+                  <path d="M53.92,34.62A8,8,0,1,0,42.08,45.38L61.32,66.55C25,88.84,9.38,123.2,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208a127.11,127.11,0,0,0,52.07-10.83l22,24.21a8,8,0,1,0,11.84-10.76Zm47.33,75.84,41.67,45.85a32,32,0,0,1-41.67-45.85ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.16,133.16,0,0,1,25,128c4.69-8.79,19.66-33.39,47.35-49.38l18,19.75a48,48,0,0,0,63.66,70l14.73,16.2A112,112,0,0,1,128,192Zm6-95.43a8,8,0,0,1,3-15.72,48.16,48.16,0,0,1,38.77,42.64,8,8,0,0,1-7.22,8.71,6.39,6.39,0,0,1-.75,0,8,8,0,0,1-8-7.26A32.09,32.09,0,0,0,134,96.57Zm113.28,34.69c-.42.94-10.55,23.37-33.36,43.8a8,8,0,1,1-10.67-11.92A132.77,132.77,0,0,0,231.05,128a133.15,133.15,0,0,0-23.12-30.77C185.67,75.19,158.78,64,128,64a118.37,118.37,0,0,0-19.36,1.57A8,8,0,1,1,106,49.79,134,134,0,0,1,128,48c34.88,0,66.57,13.26,91.66,38.35,18.83,18.83,27.3,37.62,27.65,38.41A8,8,0,0,1,247.31,131.26Z" />
+                </svg>
+                <svg class="icon-shown" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
+                  <path d="M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.34c18.83-18.83,27.3-37.61,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.47,133.47,0,0,1,25,128,133.33,133.33,0,0,1,48.07,97.25C70.33,75.19,97.22,64,128,64s57.67,11.19,79.93,33.25A133.46,133.46,0,0,1,231.05,128C223.84,141.46,192.43,192,128,192Zm0-112a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Z" />
+                </svg>
+              </button>
+            </div>
+            <input
+              class="inxt-input"
+              id="tfa-field"
+              type="text"
+              name="twoFactorCode"
+              placeholder="Código de autenticación de dos factores"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              maxlength="6"
+              hidden
+            />
+            <div class="login-error" id="login-error" role="alert" hidden>
+              <svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
+                <path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm-8,56a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm8,104a12,12,0,1,1,12-12A12,12,0,0,1,128,184Z" />
+              </svg>
+              <span id="login-error-text"></span>
+            </div>
+            <button type="submit" class="auth-submit" id="login-submit">Iniciar sesión</button>
+          </form>
+          <a class="auth-link" href="https://drive.internxt.com/recovery-link" target="_blank" rel="noopener">¿Olvidaste tu contraseña?</a>
+        </div>
+      </div>
+
+      <footer class="auth-footer">
+        <a href="https://internxt.com/legal" target="_blank" rel="noopener">Términos y condiciones</a>
+        <a href="https://help.internxt.com" target="_blank" rel="noopener">¿Necesitas ayuda?</a>
+      </footer>
+    </div>
+
     <header class="topbar">
       <div class="brand">
         <svg class="logo" width="32" height="32" viewBox="0 0 96 96" aria-hidden="true">
@@ -23,27 +91,6 @@
 
     <main>
       <p class="loading" id="loading">Cargando...</p>
-
-      <section class="card narrow" id="login-view" hidden>
-        <h1>Conecta tu cuenta de Internxt</h1>
-        <p class="muted">Inicia sesión para sincronizar una carpeta de este NAS con tu Internxt Drive.</p>
-        <form id="login-form" novalidate>
-          <label>
-            Correo electrónico
-            <input type="email" name="email" autocomplete="username" required />
-          </label>
-          <label>
-            Contraseña
-            <input type="password" name="password" autocomplete="current-password" required />
-          </label>
-          <label id="tfa-field" hidden>
-            Código de verificación en dos pasos
-            <input type="text" name="twoFactorCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" />
-          </label>
-          <p class="error" id="login-error" role="alert" hidden></p>
-          <button type="submit" class="primary" id="login-submit">Iniciar sesión</button>
-        </form>
-      </section>
 
       <div id="app-view" hidden>
         <section class="card">

@@ -11,7 +11,6 @@ const BLOCKING_ERRORS = ['dsm-session-required', 'dsm-admin-required', 'app-not-
 const ERROR_MESSAGES = {
   'invalid-credentials': 'Correo, contraseña o código de verificación incorrectos.',
   'plan-not-allowed': 'Tu plan de Internxt no incluye el acceso desde esta aplicación.',
-  'two-factor-required': 'Introduce el código de verificación en dos pasos.',
   unknown: 'No se pudo conectar con Internxt. Inténtalo de nuevo.',
   'not-logged-in': 'Inicia sesión en tu cuenta de Internxt.',
   'invalid-local-root-path': 'Elige una carpeta que exista en un volumen del NAS.',
@@ -172,26 +171,47 @@ async function runAction(button, request) {
   }
 }
 
+function showLoginError(error) {
+  $('login-error-text').textContent = error ? error.message : '';
+  show($('login-error'), Boolean(error));
+  $('login-form').classList.toggle('has-error', Boolean(error));
+}
+
+$('password-toggle').addEventListener('click', (event) => {
+  const toggle = event.currentTarget;
+  const input = $('login-password');
+  const showing = input.type === 'password';
+  input.type = showing ? 'text' : 'password';
+  toggle.classList.toggle('showing', showing);
+  toggle.setAttribute('aria-label', showing ? 'Ocultar contraseña' : 'Mostrar contraseña');
+});
+
+$('login-email').addEventListener('input', () => show($('tfa-field'), false));
+
 $('login-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
   const submit = $('login-submit');
   const fields = Object.fromEntries(new FormData(form));
-  showError($('login-error'), null);
   submit.disabled = true;
+  submit.textContent = 'Descifrando...';
   try {
     const state = await api('POST', 'api/login', fields);
     form.reset();
     show($('tfa-field'), false);
+    showLoginError(null);
     render(state);
   } catch (error) {
     if (error.code === 'two-factor-required') {
       show($('tfa-field'), true);
       form.elements.twoFactorCode.focus();
+      showLoginError(null);
+    } else {
+      showLoginError(error);
     }
-    showError($('login-error'), error);
   } finally {
     submit.disabled = false;
+    submit.textContent = 'Iniciar sesión';
   }
 });
 
