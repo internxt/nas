@@ -20,7 +20,7 @@ const packageJson = JSON.parse(fs.readFileSync(path.join(APP_DIR, 'package.json'
 export const config = {
   port: Number(process.env.PORT ?? 8080),
   dataDir: process.env.INTERNXT_DATA_DIR ?? path.join(APP_DIR, '.data'),
-  publicDir: path.join(APP_DIR, 'public'),
+  publicDir: path.join(APP_DIR, 'dist', 'public'),
   driveApiUrl: required('DRIVE_NEW_API_URL'),
   networkUrl: required('NETWORK_URL'),
   appCryptoSecret: required('APP_CRYPTO_SECRET'),

@@ -9,21 +9,36 @@
   "type": "commonjs",
   "main": "dist/server.js",
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && tsc -p web && vite build --config web/vite.config.ts",
     "clean": "rimraf dist",
     "start": "node dist/server.js",
-    "dev": "ts-node src/server.ts"
+    "dev": "ts-node src/server.ts",
+    "dev:web": "vite --config web/vite.config.ts"
   },
   "dependencies": {
     "@internxt/sync-core": "file:../../sync-core",
     "express": "5.2.1"
   },
   "devDependencies": {
+    "@internxt/css-config": "1.2.0",
+    "@internxt/ui": "0.1.31",
+    "@phosphor-icons/react": "2.1.10",
     "@types/express": "^5.0.6",
     "@types/node": "^24.19.2",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "autoprefixer": "10.7.1",
+    "postcss": "8.5.34",
+    "react": "19.3.1",
+    "react-dnd": "16.0.1",
+    "react-dnd-html5-backend": "16.0.1",
+    "react-dom": "19.3.1",
     "rimraf": "^6.1.3",
+    "tailwindcss": "3.4.19",
     "ts-node": "^10.9.2",
-    "typescript": "^5.7.3"
+    "typescript": "^5.7.3",
+    "vite": "8.4.1"
   },
   "engines": {
     "node": ">=24"
