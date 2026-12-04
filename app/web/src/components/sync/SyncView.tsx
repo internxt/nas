@@ -1,15 +1,10 @@
 import { Button, RadioButton } from '@internxt/ui';
 import { ReactNode, useState } from 'react';
-import { api } from '../../api';
+import { useTranslation } from 'react-i18next';
+import { api, translateError } from '../../api';
 import { AppState, SyncMode } from '../../types';
 import InternxtLogo from '../InternxtLogo';
 import FolderDialog from './FolderDialog';
-
-const STATUS_LABELS: Record<string, string> = {
-  syncing: 'Sincronizando',
-  paused: 'En pausa',
-  error: 'Error',
-};
 
 const STATUS_STYLES: Record<string, string> = {
   idle: 'bg-green/10 text-green',
@@ -19,26 +14,7 @@ const STATUS_STYLES: Record<string, string> = {
   stopped: 'bg-gray-5 text-gray-60',
 };
 
-const SYNC_MODES: { value: SyncMode; title: string; description: string }[] = [
-  {
-    value: 'bidirectional',
-    title: 'Bidireccional',
-    description: 'Los cambios del NAS y de Internxt Drive se aplican en ambos lados, incluidos los borrados.',
-  },
-  {
-    value: 'upload-only',
-    title: 'Solo subir (copia de seguridad)',
-    description: 'El NAS manda. Lo que borres en Drive se vuelve a subir y nunca se borra nada del NAS.',
-  },
-  {
-    value: 'download-only',
-    title: 'Solo descargar',
-    description: 'Internxt Drive manda. Lo que borres en el NAS se vuelve a descargar y nunca se borra nada de Drive.',
-  },
-];
-
-const formatTime = (iso: string) =>
-  new Date(iso).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' });
+const SYNC_MODES: SyncMode[] = ['bidirectional', 'upload-only', 'download-only'];
 
 function Section({ title, aside, children }: Readonly<{ title: string; aside?: ReactNode; children: ReactNode }>) {
   return (
@@ -53,6 +29,7 @@ function Section({ title, aside, children }: Readonly<{ title: string; aside?: R
 }
 
 export default function SyncView({ state, onState }: Readonly<{ state: AppState; onState: (state: AppState) => void }>) {
+  const { t, i18n } = useTranslation();
   const [actionError, setActionError] = useState<string | null>(null);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [folderDialogOpen, setFolderDialogOpen] = useState(false);
@@ -72,7 +49,7 @@ export default function SyncView({ state, onState }: Readonly<{ state: AppState;
   const post = (url: string) => () => api<AppState>('POST', url);
 
   const logout = () => {
-    if (!confirm('¿Cerrar sesión? La sincronización se detendrá en este NAS.')) return;
+    if (!confirm(t('sync.logoutConfirm'))) return;
     runAction('logout', post('api/logout'));
   };
 
@@ -85,13 +62,21 @@ export default function SyncView({ state, onState }: Readonly<{ state: AppState;
   const hasFolder = Boolean(state.settings.localRootPath);
   const syncing = state.status === 'syncing' && totalItems > 0;
   const statusKey = state.running ? state.status : 'stopped';
-  const statusLabel = STATUS_LABELS[state.status] ?? (state.running ? 'Al día' : 'Detenida');
-  const syncError = actionError ?? (state.lastError && `${formatTime(state.lastError.at)}: ${state.lastError.message}`);
+  const labelKey = state.status === 'idle' && !state.running ? 'stopped' : state.status;
+  const formatTime = (iso: string) =>
+    new Date(iso).toLocaleString(i18n.resolvedLanguage, { dateStyle: 'short', timeStyle: 'short' });
+  const syncError =
+    actionError ??
+    (state.lastError &&
+      t('sync.status.lastError', {
+        time: formatTime(state.lastError.at),
+        message: translateError(state.lastError.code, state.lastError.message),
+      }));
 
-  let statusDetail = 'La sincronización está detenida.';
-  if (syncing) statusDetail = `${processedItems} de ${totalItems} cambios aplicados`;
-  else if (!hasFolder) statusDetail = 'Elige una carpeta del NAS para empezar.';
-  else if (state.running) statusDetail = 'La sincronización está activa y revisa cambios automáticamente.';
+  let statusDetail = t('sync.status.stopped');
+  if (syncing) statusDetail = t('sync.status.progress', { processed: processedItems, total: totalItems });
+  else if (!hasFolder) statusDetail = t('sync.status.noFolder');
+  else if (state.running) statusDetail = t('sync.status.running');
 
   return (
     <div className="min-h-full bg-gray-1 dark:bg-surface">
@@ -103,16 +88,18 @@ export default function SyncView({ state, onState }: Readonly<{ state: AppState;
         <div className="flex min-w-0 items-center space-x-4">
           <span className="truncate text-gray-60">{state.account?.email}</span>
           <Button variant="secondary" size="medium" loading={busyAction === 'logout'} onClick={logout}>
-            Cerrar sesión
+            {t('sync.logout')}
           </Button>
         </div>
       </header>
 
       <main className="mx-auto flex max-w-3xl flex-col space-y-4 px-4 py-6">
         <Section
-          title="Estado"
+          title={t('sync.status.title')}
           aside={
-            <span className={`rounded-full px-3 py-1 text-sm font-medium ${STATUS_STYLES[statusKey]}`}>{statusLabel}</span>
+            <span className={`rounded-full px-3 py-1 text-sm font-medium ${STATUS_STYLES[statusKey]}`}>
+              {t(`sync.status.labels.${labelKey}`)}
+            </span>
           }
         >
           {syncing && (
@@ -134,15 +121,15 @@ export default function SyncView({ state, onState }: Readonly<{ state: AppState;
               <>
                 {state.status === 'paused' ? (
                   <Button variant="secondary" loading={busyAction === 'resume'} onClick={() => runAction('resume', post('api/sync/resume'))}>
-                    Reanudar
+                    {t('sync.status.resume')}
                   </Button>
                 ) : (
                   <Button variant="secondary" loading={busyAction === 'pause'} onClick={() => runAction('pause', post('api/sync/pause'))}>
-                    Pausar
+                    {t('sync.status.pause')}
                   </Button>
                 )}
                 <Button variant="secondary" loading={busyAction === 'stop'} onClick={() => runAction('stop', post('api/sync/stop'))}>
-                  Detener
+                  {t('sync.status.stop')}
                 </Button>
               </>
             ) : (
@@ -152,34 +139,34 @@ export default function SyncView({ state, onState }: Readonly<{ state: AppState;
                 loading={busyAction === 'start'}
                 onClick={() => runAction('start', post('api/sync/start'))}
               >
-                Iniciar sincronización
+                {t('sync.status.start')}
               </Button>
             )}
           </div>
         </Section>
 
-        <Section title="Carpeta del NAS">
-          <p className="mt-1 text-gray-60">Todo tu Internxt Drive se sincroniza con esta carpeta.</p>
+        <Section title={t('sync.folder.title')}>
+          <p className="mt-1 text-gray-60">{t('sync.folder.description')}</p>
           <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
             <code className="flex-1 break-all rounded-lg bg-gray-5 px-3 py-2 text-sm text-gray-80">
-              {state.settings.localRootPath || 'Ninguna carpeta seleccionada'}
+              {state.settings.localRootPath || t('sync.folder.none')}
             </code>
             <Button variant="secondary" onClick={() => setFolderDialogOpen(true)}>
-              Elegir carpeta
+              {t('sync.folder.choose')}
             </Button>
           </div>
         </Section>
 
-        <Section title="Modo de sincronización">
+        <Section title={t('sync.modes.title')}>
           <div className="mt-4 flex flex-col space-y-2">
             {SYNC_MODES.map((mode) => {
-              const selected = state.settings.syncMode === mode.value;
+              const selected = state.settings.syncMode === mode;
               return (
                 <div
-                  key={mode.value}
+                  key={mode}
                   role="radio"
                   aria-checked={selected}
-                  onClick={() => selectMode(mode.value)}
+                  onClick={() => selectMode(mode)}
                   className={`flex cursor-pointer items-start space-x-3 rounded-xl border p-4 ${selected ? 'border-primary' : 'border-gray-10 hover:border-gray-20'}`}
                 >
                   <div className="pt-0.5">
@@ -187,8 +174,8 @@ export default function SyncView({ state, onState }: Readonly<{ state: AppState;
                     <RadioButton checked={selected} onClick={() => undefined} />
                   </div>
                   <div className="flex flex-col">
-                    <span className="font-medium text-gray-100">{mode.title}</span>
-                    <span className="text-sm text-gray-60">{mode.description}</span>
+                    <span className="font-medium text-gray-100">{t(`sync.modes.${mode}.title`)}</span>
+                    <span className="text-sm text-gray-60">{t(`sync.modes.${mode}.description`)}</span>
                   </div>
                 </div>
               );
@@ -196,14 +183,14 @@ export default function SyncView({ state, onState }: Readonly<{ state: AppState;
           </div>
         </Section>
 
-        <Section title="Actividad reciente">
+        <Section title={t('sync.activity.title')}>
           {state.recent.length === 0 ? (
-            <p className="mt-3 text-gray-50">Todavía no hay actividad.</p>
+            <p className="mt-3 text-gray-50">{t('sync.activity.empty')}</p>
           ) : (
             <ul className="mt-3 flex flex-col space-y-2">
               {state.recent.map((item) => (
                 <li key={`${item.at}-${item.path}`} className="grid grid-cols-[6.5rem_1fr_auto] items-baseline gap-3 text-sm">
-                  <span className="text-gray-50">{item.direction === 'upload' ? 'Subido' : 'Descargado'}</span>
+                  <span className="text-gray-50">{t(`sync.activity.${item.direction}`)}</span>
                   <span className="break-all text-gray-80">{item.path}</span>
                   <time className="whitespace-nowrap text-xs text-gray-50">{formatTime(item.at)}</time>
                 </li>

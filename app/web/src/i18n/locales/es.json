@@ -1,0 +1,86 @@
+{
+  "login": {
+    "title": "Iniciar Sesión",
+    "email": "Correo electrónico",
+    "password": "Contraseña",
+    "twoFactorPlaceholder": "Código de autenticación de dos factores",
+    "submit": "Iniciar sesión",
+    "decrypting": "Descifrando...",
+    "forgotPassword": "¿Olvidaste tu contraseña?",
+    "showPassword": "Mostrar contraseña",
+    "hidePassword": "Ocultar contraseña",
+    "terms": "Términos y condiciones",
+    "help": "¿Necesitas ayuda?"
+  },
+  "sync": {
+    "logout": "Cerrar sesión",
+    "logoutConfirm": "¿Cerrar sesión? La sincronización se detendrá en este NAS.",
+    "status": {
+      "title": "Estado",
+      "labels": {
+        "idle": "Al día",
+        "syncing": "Sincronizando",
+        "paused": "En pausa",
+        "error": "Error",
+        "stopped": "Detenida"
+      },
+      "stopped": "La sincronización está detenida.",
+      "progress": "{{processed}} de {{total}} cambios aplicados",
+      "noFolder": "Elige una carpeta del NAS para empezar.",
+      "running": "La sincronización está activa y revisa cambios automáticamente.",
+      "lastError": "{{time}}: {{message}}",
+      "start": "Iniciar sincronización",
+      "pause": "Pausar",
+      "resume": "Reanudar",
+      "stop": "Detener"
+    },
+    "folder": {
+      "title": "Carpeta del NAS",
+      "description": "Todo tu Internxt Drive se sincroniza con esta carpeta.",
+      "none": "Ninguna carpeta seleccionada",
+      "choose": "Elegir carpeta"
+    },
+    "modes": {
+      "title": "Modo de sincronización",
+      "bidirectional": {
+        "title": "Bidireccional",
+        "description": "Los cambios del NAS y de Internxt Drive se aplican en ambos lados, incluidos los borrados."
+      },
+      "upload-only": {
+        "title": "Solo subir (copia de seguridad)",
+        "description": "El NAS manda. Lo que borres en Drive se vuelve a subir y nunca se borra nada del NAS."
+      },
+      "download-only": {
+        "title": "Solo descargar",
+        "description": "Internxt Drive manda. Lo que borres en el NAS se vuelve a descargar y nunca se borra nada de Drive."
+      }
+    },
+    "activity": {
+      "title": "Actividad reciente",
+      "empty": "Todavía no hay actividad.",
+      "upload": "Subido",
+      "download": "Descargado"
+    }
+  },
+  "folderDialog": {
+    "title": "Elegir carpeta",
+    "volumes": "Volúmenes del NAS",
+    "empty": "No hay subcarpetas.",
+    "up": "Subir un nivel",
+    "cancel": "Cancelar",
+    "select": "Usar esta carpeta"
+  },
+  "errors": {
+    "invalid-credentials": "Correo, contraseña o código de verificación incorrectos.",
+    "plan-not-allowed": "Tu plan de Internxt no incluye el acceso desde esta aplicación.",
+    "not-logged-in": "Inicia sesión en tu cuenta de Internxt.",
+    "invalid-local-root-path": "Elige una carpeta que exista en un volumen del NAS.",
+    "folder-not-found": "Esa carpeta no existe o está fuera de los volúmenes del NAS.",
+    "folder-not-writable": "La app no tiene permiso de lectura y escritura en esa carpeta. En Synology, dáselo en Panel de control > Carpeta compartida > Editar > Permisos > Usuario interno del sistema > InternxtSync.",
+    "action-failed": "No se pudo aplicar un cambio ({{detail}}).",
+    "dsm-session-required": "Inicia sesión en DSM para usar Internxt Sync.",
+    "dsm-admin-required": "Solo los administradores del NAS pueden usar Internxt Sync.",
+    "app-not-running": "Internxt Sync no está en marcha. Inícialo desde el Centro de paquetes.",
+    "unknown": "No se pudo conectar con Internxt. Inténtalo de nuevo."
+  }
+}
