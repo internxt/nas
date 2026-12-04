@@ -6,7 +6,7 @@ Native NAS app that syncs a folder on a Synology NAS with Internxt Drive. The we
 
 The repo is split in two layers so most of the code can be reused for a future QNAP version:
 
-- **`app/`**: the reusable app (Node.js + TypeScript). An Express server serves the UI from `app/public/` and a small JSON API, and runs `@internxt/sync-core` in the same process. It has no dependency on Synology or QNAP APIs, so it can be reused as-is for QNAP. See "The app" below.
+- **`app/`**: the reusable app (Node.js + TypeScript). An Express server serves the React UI (source in `app/web/`, built into `app/dist/public/`) and a small JSON API, and runs `@internxt/sync-core` in the same process. It has no dependency on Synology or QNAP APIs, so it can be reused as-is for QNAP. See "The app" below.
 - **`packaging/synology/`** — Synology-specific packaging metadata (`INFO`, lifecycle scripts, `conf/`, `dsm-ui/` App Config + menu icons, package icons). This is what turns `app/` into an installable `.spk`. A `packaging/qnap/` layer can be added later following the same pattern (QDK/`qpkg.cfg` instead of `INFO`), without touching `app/`.
 
 ### Why this split
@@ -39,7 +39,7 @@ Things that were wrong on the first few attempts and are now fixed (see "Testing
   } } }
   ```
   `url` can be a relative path under DSM's `webman/` root — we point it at our own already-confirmed-working static page instead of an absolute `http://host:port` address, so "Open" works without needing the Express server (or Node) running at all.
-- `icon` needs actual files at `images/app_16.png`, `app_24.png`, `app_32.png`, `app_48.png`, `app_64.png`, `app_72.png`, `app_256.png` (the `{0}` placeholder). These live in `packaging/synology/dsm-ui/images/` (currently placeholders, same as the package icons) and get merged into `ui/` at build time alongside `app/public/`.
+- `icon` needs actual files at `images/app_16.png`, `app_24.png`, `app_32.png`, `app_48.png`, `app_64.png`, `app_72.png`, `app_256.png` (the `{0}` placeholder). These live in `packaging/synology/dsm-ui/images/` (currently placeholders, same as the package icons) and get merged into `ui/` at build time.
 
 ### Process management
 
@@ -71,6 +71,7 @@ Trade-offs, stated plainly:
 - **The whole Internxt Drive** syncs with the one NAS folder you pick. The folder picker only browses the NAS volumes (`/volumeN`, or your home directory when running elsewhere).
 - **Sync modes:** bidirectional, upload-only (the NAS is the source and nothing is ever deleted from it) and download-only (Drive is the source and nothing is ever deleted from it).
 - **State** lives in the data dir (`INTERNXT_DATA_DIR`, default `app/.data/`): encrypted credentials, the sync index and `settings.json`. If sync was running when the app stopped, it resumes on the next start, so it survives NAS reboots.
+- **UI:** React 19 + Vite 8 + TypeScript, styled with Tailwind 3 and `@internxt/css-config`, using `@internxt/ui` components, like drive-web. Tailwind stays on v3 because `@internxt/ui` relies on v3 classes (`ring-opacity-*`, `shadow-sm`, `outline-none`) that change or are gone in v4. The login page mirrors drive-web's without sign up. `app/.npmrc` points `@internxt` at the public npm registry, as drive-web does.
 - **Access:** the server only listens on `127.0.0.1`. On Synology, DSM's own web server authenticates the admin and proxies to it (see "DSM integration" below). State-changing API calls must be `application/json`, which a cross-site form can't send.
 
 ## Running locally (no packaging)
@@ -86,6 +87,8 @@ npm start
 ```
 
 Open `http://127.0.0.1:8080`.
+
+To work on the UI with hot reload, run `npm run dev` (the API on port 8080) and `npm run dev:web` (Vite, which proxies `/api` to it) side by side, and open the URL Vite prints.
 
 ## DSM integration (verified on DSM 7.2.2)
 
@@ -106,7 +109,7 @@ npm install
 npm run build:spk
 ```
 
-This builds `app/` (tsc), assembles the install payload (production-only `node_modules`, isolated from `app/`'s dev install), packs `package.tgz`, and wraps everything into `packaging/synology/dist/InternxtSync-<version>.spk`. The script is plain Node (using `tar-stream` to set Unix file modes explicitly — e.g. `scripts/start-stop-status` needs `0755`, which Windows' filesystem can't express), so it runs the same way on Windows, macOS or Linux.
+This builds `app/` (tsc for the server, Vite for the UI), assembles the install payload (production-only `node_modules`, isolated from `app/`'s dev install), packs `package.tgz`, and wraps everything into `packaging/synology/dist/InternxtSync-<version>.spk`. The script is plain Node (using `tar-stream` to set Unix file modes explicitly — e.g. `scripts/start-stop-status` needs `0755`, which Windows' filesystem can't express), so it runs the same way on Windows, macOS or Linux.
 
 This has been verified both structurally (valid outer tar, valid gzip `package.tgz`, correct file modes, `INFO` parses) **and** by actually installing it on a real virtualized DSM 7.2 (see below) — `synopkg install` succeeds and the welcome UI is reachable through DSM's own web server.
 

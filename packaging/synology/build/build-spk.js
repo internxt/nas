@@ -170,8 +170,8 @@ async function main() {
   const payloadUiDir = path.join(payloadDir, 'ui');
   fs.mkdirSync(payloadAppDir, { recursive: true });
 
+  // dist/ holds the server and, under dist/public, the built React UI.
   fs.cpSync(path.join(APP_DIR, 'dist'), path.join(payloadAppDir, 'dist'), { recursive: true });
-  fs.cpSync(path.join(APP_DIR, 'public'), path.join(payloadAppDir, 'public'), { recursive: true });
   fs.copyFileSync(ENV_FILE, path.join(payloadAppDir, '.env'));
   fs.copyFileSync(path.join(APP_DIR, 'package-lock.json'), path.join(payloadAppDir, 'package-lock.json'));
 
