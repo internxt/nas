@@ -24,7 +24,7 @@ function respond(status, headers, body) {
 }
 
 function respondPage(status, message) {
-  const html = `<!doctype html><meta charset="utf-8"><title>Internxt Sync</title><p style="font-family:sans-serif;margin:2rem">${message}</p>`;
+  const html = `<!doctype html><html lang="en"><meta charset="utf-8"><title>Internxt Sync</title><p style="font-family:sans-serif;margin:2rem">${message}</p>`;
   respond(status, { 'Content-Type': 'text/html; charset=utf-8' }, html);
 }
 
@@ -74,9 +74,9 @@ async function main() {
 
   if (pathInfo.startsWith('/api/')) {
     const user = dsmUser();
-    if (!user) return respondApiError(401, 'dsm-session-required', 'Inicia sesión en DSM para usar Internxt Sync.');
+    if (!user) return respondApiError(401, 'dsm-session-required', 'Log in to DSM to use Internxt Sync.');
     if (!isAdmin(user)) {
-      return respondApiError(403, 'dsm-admin-required', 'Solo los administradores del NAS pueden usar Internxt Sync.');
+      return respondApiError(403, 'dsm-admin-required', 'Only NAS administrators can use Internxt Sync.');
     }
   }
 
@@ -99,7 +99,7 @@ async function main() {
     },
   );
   request.on('error', () => {
-    const message = 'Internxt Sync no está en marcha. Inícialo desde el Centro de paquetes.';
+    const message = 'Internxt Sync is not running. Start it from Package Center.';
     if (pathInfo.startsWith('/api/')) return respondApiError(502, 'app-not-running', message);
     respondPage(502, message);
   });
