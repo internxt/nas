@@ -1,0 +1,86 @@
+{
+  "login": {
+    "title": "Accedi",
+    "email": "Email",
+    "password": "Password",
+    "twoFactorPlaceholder": "Codice di autenticazione a due fattori",
+    "submit": "Accedi",
+    "decrypting": "Decriptazione...",
+    "forgotPassword": "Password dimenticata?",
+    "showPassword": "Mostra password",
+    "hidePassword": "Nascondi password",
+    "terms": "Termini e condizioni",
+    "help": "Hai bisogno di aiuto?"
+  },
+  "sync": {
+    "logout": "Esci",
+    "logoutConfirm": "Uscire? La sincronizzazione si fermerà su questo NAS.",
+    "status": {
+      "title": "Stato",
+      "labels": {
+        "idle": "Aggiornato",
+        "syncing": "Sincronizzazione in corso",
+        "paused": "In pausa",
+        "error": "Errore",
+        "stopped": "Interrotta"
+      },
+      "stopped": "La sincronizzazione è interrotta.",
+      "progress": "{{processed}} di {{total}} modifiche applicate",
+      "noFolder": "Scegli una cartella del NAS per iniziare.",
+      "running": "La sincronizzazione è attiva e controlla automaticamente le modifiche.",
+      "lastError": "{{time}}: {{message}}",
+      "start": "Avvia sincronizzazione",
+      "pause": "Metti in pausa",
+      "resume": "Riprendi",
+      "stop": "Interrompi"
+    },
+    "folder": {
+      "title": "Cartella del NAS",
+      "description": "Tutto il tuo Internxt Drive viene sincronizzato con questa cartella.",
+      "none": "Nessuna cartella selezionata",
+      "choose": "Scegli cartella"
+    },
+    "modes": {
+      "title": "Modalità di sincronizzazione",
+      "bidirectional": {
+        "title": "Bidirezionale",
+        "description": "Le modifiche sul NAS e su Internxt Drive vengono applicate su entrambi i lati, eliminazioni comprese."
+      },
+      "upload-only": {
+        "title": "Solo caricamento (backup)",
+        "description": "Il NAS ha la priorità. Ciò che elimini su Drive viene ricaricato e dal NAS non viene mai eliminato nulla."
+      },
+      "download-only": {
+        "title": "Solo download",
+        "description": "Internxt Drive ha la priorità. Ciò che elimini sul NAS viene riscaricato e da Drive non viene mai eliminato nulla."
+      }
+    },
+    "activity": {
+      "title": "Attività recente",
+      "empty": "Ancora nessuna attività.",
+      "upload": "Caricato",
+      "download": "Scaricato"
+    }
+  },
+  "folderDialog": {
+    "title": "Scegli cartella",
+    "volumes": "Volumi del NAS",
+    "empty": "Nessuna sottocartella.",
+    "up": "Sali di un livello",
+    "cancel": "Annulla",
+    "select": "Usa questa cartella"
+  },
+  "errors": {
+    "invalid-credentials": "Email, password o codice di verifica errati.",
+    "plan-not-allowed": "Il tuo piano Internxt non include l'accesso da questa app.",
+    "not-logged-in": "Accedi al tuo account Internxt.",
+    "invalid-local-root-path": "Scegli una cartella esistente su un volume del NAS.",
+    "folder-not-found": "Questa cartella non esiste o si trova fuori dai volumi del NAS.",
+    "folder-not-writable": "L'app non ha i permessi di lettura e scrittura su questa cartella. Su Synology, concedili in Pannello di controllo > Cartella condivisa > Modifica > Autorizzazioni > Utente interno di sistema > InternxtSync.",
+    "action-failed": "Non è stato possibile applicare una modifica ({{detail}}).",
+    "dsm-session-required": "Accedi a DSM per usare Internxt Sync.",
+    "dsm-admin-required": "Solo gli amministratori del NAS possono usare Internxt Sync.",
+    "app-not-running": "Internxt Sync non è in esecuzione. Avvialo dal Centro pacchetti.",
+    "unknown": "Impossibile connettersi a Internxt. Riprova."
+  }
+}
