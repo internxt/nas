@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ApiError, BLOCKING_ERRORS, api, loadDsmToken } from './api';
 import LoginView from './components/login/LoginView';
 import SyncView from './components/sync/SyncView';
+import { applyDsmLanguage } from './i18n';
 import { AppState } from './types';
 
 const POLL_INTERVAL_MS = 2000;
@@ -24,7 +25,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    loadDsmToken().then(refresh);
+    Promise.all([loadDsmToken(), applyDsmLanguage()]).then(refresh);
   }, [refresh]);
 
   const loggedIn = Boolean(state?.account);

@@ -1,0 +1,86 @@
+{
+  "login": {
+    "title": "登入",
+    "email": "電子郵件",
+    "password": "密碼",
+    "twoFactorPlaceholder": "雙重驗證碼",
+    "submit": "登入",
+    "decrypting": "解密中...",
+    "forgotPassword": "忘記密碼？",
+    "showPassword": "顯示密碼",
+    "hidePassword": "隱藏密碼",
+    "terms": "條款和條件",
+    "help": "需要幫助嗎？"
+  },
+  "sync": {
+    "logout": "登出",
+    "logoutConfirm": "要登出嗎？此 NAS 上的同步將會停止。",
+    "status": {
+      "title": "狀態",
+      "labels": {
+        "idle": "已是最新",
+        "syncing": "同步中",
+        "paused": "已暫停",
+        "error": "錯誤",
+        "stopped": "已停止"
+      },
+      "stopped": "同步已停止。",
+      "progress": "已套用 {{processed}}/{{total}} 項變更",
+      "noFolder": "請選擇一個 NAS 資料夾以開始。",
+      "running": "同步已開啟，會自動檢查變更。",
+      "lastError": "{{time}}：{{message}}",
+      "start": "開始同步",
+      "pause": "暫停",
+      "resume": "繼續",
+      "stop": "停止"
+    },
+    "folder": {
+      "title": "NAS 資料夾",
+      "description": "您的整個 Internxt Drive 都會與此資料夾同步。",
+      "none": "未選擇資料夾",
+      "choose": "選擇資料夾"
+    },
+    "modes": {
+      "title": "同步模式",
+      "bidirectional": {
+        "title": "雙向",
+        "description": "NAS 與 Internxt Drive 上的變更會套用到兩端，包括刪除。"
+      },
+      "upload-only": {
+        "title": "僅上傳（備份）",
+        "description": "以 NAS 為準。在 Drive 中刪除的內容會重新上傳，NAS 上的內容永遠不會被刪除。"
+      },
+      "download-only": {
+        "title": "僅下載",
+        "description": "以 Internxt Drive 為準。在 NAS 上刪除的內容會重新下載，Drive 中的內容永遠不會被刪除。"
+      }
+    },
+    "activity": {
+      "title": "最近活動",
+      "empty": "尚無活動。",
+      "upload": "已上傳",
+      "download": "已下載"
+    }
+  },
+  "folderDialog": {
+    "title": "選擇資料夾",
+    "volumes": "NAS 儲存空間",
+    "empty": "沒有子資料夾。",
+    "up": "回到上一層",
+    "cancel": "取消",
+    "select": "使用此資料夾"
+  },
+  "errors": {
+    "invalid-credentials": "電子郵件、密碼或驗證碼不正確。",
+    "plan-not-allowed": "您的 Internxt 方案不包含透過此應用程式存取的權限。",
+    "not-logged-in": "請登入您的 Internxt 帳戶。",
+    "invalid-local-root-path": "請選擇 NAS 儲存空間中存在的資料夾。",
+    "folder-not-found": "該資料夾不存在或位於 NAS 儲存空間之外。",
+    "folder-not-writable": "應用程式對該資料夾沒有讀寫權限。在 Synology 上，請在「控制台 > 共用資料夾 > 編輯 > 權限 > 系統內部使用者 > InternxtSync」中授予。",
+    "action-failed": "無法套用一項變更（{{detail}}）。",
+    "dsm-session-required": "請登入 DSM 以使用 Internxt Sync。",
+    "dsm-admin-required": "只有 NAS 管理員才能使用 Internxt Sync。",
+    "app-not-running": "Internxt Sync 未在執行。請從套件中心啟動。",
+    "unknown": "無法連線到 Internxt。請再試一次。"
+  }
+}

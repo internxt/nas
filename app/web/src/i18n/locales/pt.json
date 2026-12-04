@@ -1,0 +1,86 @@
+{
+  "login": {
+    "title": "Entrar",
+    "email": "E-mail",
+    "password": "Senha",
+    "twoFactorPlaceholder": "Código de autenticação de dois fatores",
+    "submit": "Entrar",
+    "decrypting": "Descriptografando...",
+    "forgotPassword": "Esqueceu sua senha?",
+    "showPassword": "Mostrar senha",
+    "hidePassword": "Ocultar senha",
+    "terms": "Termos e condições",
+    "help": "Precisa de ajuda?"
+  },
+  "sync": {
+    "logout": "Sair",
+    "logoutConfirm": "Sair? A sincronização será interrompida neste NAS.",
+    "status": {
+      "title": "Status",
+      "labels": {
+        "idle": "Atualizado",
+        "syncing": "Sincronizando",
+        "paused": "Pausada",
+        "error": "Erro",
+        "stopped": "Parada"
+      },
+      "stopped": "A sincronização está parada.",
+      "progress": "{{processed}} de {{total}} alterações aplicadas",
+      "noFolder": "Escolha uma pasta do NAS para começar.",
+      "running": "A sincronização está ativa e verifica alterações automaticamente.",
+      "lastError": "{{time}}: {{message}}",
+      "start": "Iniciar sincronização",
+      "pause": "Pausar",
+      "resume": "Retomar",
+      "stop": "Parar"
+    },
+    "folder": {
+      "title": "Pasta do NAS",
+      "description": "Todo o seu Internxt Drive é sincronizado com esta pasta.",
+      "none": "Nenhuma pasta selecionada",
+      "choose": "Escolher pasta"
+    },
+    "modes": {
+      "title": "Modo de sincronização",
+      "bidirectional": {
+        "title": "Bidirecional",
+        "description": "As alterações no NAS e no Internxt Drive são aplicadas nos dois lados, incluindo exclusões."
+      },
+      "upload-only": {
+        "title": "Somente envio (backup)",
+        "description": "O NAS prevalece. O que você excluir no Drive é enviado novamente e nada é excluído do NAS."
+      },
+      "download-only": {
+        "title": "Somente download",
+        "description": "O Internxt Drive prevalece. O que você excluir no NAS é baixado novamente e nada é excluído do Drive."
+      }
+    },
+    "activity": {
+      "title": "Atividade recente",
+      "empty": "Ainda não há atividade.",
+      "upload": "Enviado",
+      "download": "Baixado"
+    }
+  },
+  "folderDialog": {
+    "title": "Escolher pasta",
+    "volumes": "Volumes do NAS",
+    "empty": "Nenhuma subpasta.",
+    "up": "Subir um nível",
+    "cancel": "Cancelar",
+    "select": "Usar esta pasta"
+  },
+  "errors": {
+    "invalid-credentials": "E-mail, senha ou código de verificação incorretos.",
+    "plan-not-allowed": "Seu plano Internxt não inclui acesso por este aplicativo.",
+    "not-logged-in": "Entre na sua conta Internxt.",
+    "invalid-local-root-path": "Escolha uma pasta que exista em um volume do NAS.",
+    "folder-not-found": "Essa pasta não existe ou está fora dos volumes do NAS.",
+    "folder-not-writable": "O aplicativo não tem permissão de leitura e gravação nessa pasta. No Synology, conceda-a em Painel de controle > Pasta compartilhada > Editar > Permissões > Usuário interno do sistema > InternxtSync.",
+    "action-failed": "Não foi possível aplicar uma alteração ({{detail}}).",
+    "dsm-session-required": "Entre no DSM para usar o Internxt Sync.",
+    "dsm-admin-required": "Somente administradores do NAS podem usar o Internxt Sync.",
+    "app-not-running": "O Internxt Sync não está em execução. Inicie-o pela Central de Pacotes.",
+    "unknown": "Não foi possível conectar ao Internxt. Tente novamente."
+  }
+}

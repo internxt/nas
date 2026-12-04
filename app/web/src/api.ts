@@ -1,13 +1,13 @@
-const ERROR_MESSAGES: Record<string, string> = {
-  'invalid-credentials': 'Correo, contraseña o código de verificación incorrectos.',
-  'plan-not-allowed': 'Tu plan de Internxt no incluye el acceso desde esta aplicación.',
-  unknown: 'No se pudo conectar con Internxt. Inténtalo de nuevo.',
-  'not-logged-in': 'Inicia sesión en tu cuenta de Internxt.',
-  'invalid-local-root-path': 'Elige una carpeta que exista en un volumen del NAS.',
-  'folder-not-found': 'Esa carpeta no existe o está fuera de los volúmenes del NAS.',
-  'folder-not-writable':
-    'La app no tiene permiso de lectura y escritura en esa carpeta. En Synology, dáselo en Panel de control > Carpeta compartida > Editar > Permisos > Usuario interno del sistema > InternxtSync.',
-};
+import i18n from './i18n';
+import en from './i18n/locales/en.json';
+
+type ErrorCode = keyof typeof en.errors;
+
+const isErrorCode = (code?: string): code is ErrorCode => code !== undefined && Object.hasOwn(en.errors, code);
+
+// Server and engine codes without their own text fall back to the generic one.
+export const translateError = (code?: string, detail?: string) =>
+  i18n.t(`errors.${isErrorCode(code) ? code : 'unknown'}`, { detail });
 
 export const BLOCKING_ERRORS = ['dsm-session-required', 'dsm-admin-required', 'app-not-running'];
 
@@ -45,10 +45,8 @@ export async function api<T>(method: 'GET' | 'POST' | 'PUT', url: string, body?:
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     const code: string | undefined = data.error?.code;
-    throw new ApiError(
-      (code && ERROR_MESSAGES[code]) ?? data.error?.message ?? `Error HTTP ${response.status}`,
-      code,
-    );
+    if (!isErrorCode(code)) console.error(`HTTP ${response.status}`, data.error ?? data);
+    throw new ApiError(translateError(code), code);
   }
   return data as T;
 }

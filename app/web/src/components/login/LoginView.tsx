@@ -1,6 +1,7 @@
 import { Button } from '@internxt/ui';
 import { WarningCircle } from '@phosphor-icons/react';
 import { FormEvent, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ApiError, api } from '../../api';
 import { AppState } from '../../types';
 import InternxtLogo from '../InternxtLogo';
@@ -9,6 +10,7 @@ import PasswordInput from './PasswordInput';
 
 // drive-web's SignInView and LogIn, without sign up, Turnstile or redirections.
 export default function LoginView({ onLoggedIn }: Readonly<{ onLoggedIn: (state: AppState) => void }>) {
+  const { t } = useTranslation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [twoFactorCode, setTwoFactorCode] = useState('');
@@ -52,10 +54,10 @@ export default function LoginView({ onLoggedIn }: Readonly<{ onLoggedIn: (state:
           style={{ boxShadow: '0 32px 40px 0 rgba(0, 0, 0, 0.08)' }}
         >
           <div className="flex h-fit w-[360px] flex-col items-center justify-center space-y-5 px-8 py-10">
-            <h1 className="text-3xl font-medium dark:text-white">Iniciar Sesión</h1>
+            <h1 className="text-3xl font-medium dark:text-white">{t('login.title')}</h1>
 
             <form className="flex w-full flex-col space-y-2" onSubmit={onSubmit} noValidate>
-              <label htmlFor="email">Correo electrónico</label>
+              <label htmlFor="email">{t('login.email')}</label>
               <input
                 id="email"
                 type="email"
@@ -64,7 +66,7 @@ export default function LoginView({ onLoggedIn }: Readonly<{ onLoggedIn: (state:
                 onChange={(event) => onEmailChange(event.target.value)}
                 className={loginError ? 'inxt-input input-error' : 'inxt-input input-primary'}
               />
-              <label htmlFor="password">Contraseña</label>
+              <label htmlFor="password">{t('login.password')}</label>
               <PasswordInput
                 id="password"
                 autoComplete="current-password"
@@ -75,7 +77,7 @@ export default function LoginView({ onLoggedIn }: Readonly<{ onLoggedIn: (state:
 
               {showTwoFactor && (
                 <PasswordInput
-                  placeholder="Código de autenticación de dos factores"
+                  placeholder={t('login.twoFactorPlaceholder')}
                   inputMode="numeric"
                   autoComplete="one-time-code"
                   maxLength={6}
@@ -99,7 +101,7 @@ export default function LoginView({ onLoggedIn }: Readonly<{ onLoggedIn: (state:
                 variant="primary"
                 className="disabled:!bg-primary disabled:!text-white"
               >
-                {isLoggingIn ? 'Descifrando...' : 'Iniciar sesión'}
+                {isLoggingIn ? t('login.decrypting') : t('login.submit')}
               </Button>
             </form>
 
@@ -109,7 +111,7 @@ export default function LoginView({ onLoggedIn }: Readonly<{ onLoggedIn: (state:
               rel="noopener noreferrer"
               className="w-full cursor-pointer appearance-none text-center font-medium text-primary no-underline hover:text-primary focus:text-primary-dark"
             >
-              ¿Olvidaste tu contraseña?
+              {t('login.forgotPassword')}
             </a>
           </div>
         </div>
@@ -117,10 +119,10 @@ export default function LoginView({ onLoggedIn }: Readonly<{ onLoggedIn: (state:
 
       <div className="relative z-10 flex shrink-0 flex-col items-center justify-center space-x-0 space-y-2 py-8 text-gray-80 dark:text-gray-10 sm:flex-row sm:space-x-8 sm:space-y-0">
         <a href="https://internxt.com/legal" target="_blank" rel="noopener noreferrer" className="auth-footer-link">
-          Términos y condiciones
+          {t('login.terms')}
         </a>
         <a href="https://help.internxt.com" target="_blank" rel="noopener noreferrer" className="auth-footer-link">
-          ¿Necesitas ayuda?
+          {t('login.help')}
         </a>
       </div>
     </div>

@@ -1,0 +1,86 @@
+{
+  "login": {
+    "title": "Log in",
+    "email": "Email",
+    "password": "Password",
+    "twoFactorPlaceholder": "Two-factor authentication code",
+    "submit": "Log in",
+    "decrypting": "Decrypting...",
+    "forgotPassword": "Forgot your password?",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "terms": "Terms and conditions",
+    "help": "Need help?"
+  },
+  "sync": {
+    "logout": "Log out",
+    "logoutConfirm": "Log out? Sync will stop on this NAS.",
+    "status": {
+      "title": "Status",
+      "labels": {
+        "idle": "Up to date",
+        "syncing": "Syncing",
+        "paused": "Paused",
+        "error": "Error",
+        "stopped": "Stopped"
+      },
+      "stopped": "Sync is stopped.",
+      "progress": "{{processed}} of {{total}} changes applied",
+      "noFolder": "Choose a NAS folder to get started.",
+      "running": "Sync is on and checks for changes automatically.",
+      "lastError": "{{time}}: {{message}}",
+      "start": "Start sync",
+      "pause": "Pause",
+      "resume": "Resume",
+      "stop": "Stop"
+    },
+    "folder": {
+      "title": "NAS folder",
+      "description": "Your whole Internxt Drive is synced with this folder.",
+      "none": "No folder selected",
+      "choose": "Choose folder"
+    },
+    "modes": {
+      "title": "Sync mode",
+      "bidirectional": {
+        "title": "Two-way",
+        "description": "Changes on the NAS and on Internxt Drive are applied on both sides, deletions included."
+      },
+      "upload-only": {
+        "title": "Upload only (backup)",
+        "description": "The NAS wins. Anything you delete on Drive is uploaded again and nothing is ever deleted from the NAS."
+      },
+      "download-only": {
+        "title": "Download only",
+        "description": "Internxt Drive wins. Anything you delete on the NAS is downloaded again and nothing is ever deleted from Drive."
+      }
+    },
+    "activity": {
+      "title": "Recent activity",
+      "empty": "No activity yet.",
+      "upload": "Uploaded",
+      "download": "Downloaded"
+    }
+  },
+  "folderDialog": {
+    "title": "Choose folder",
+    "volumes": "NAS volumes",
+    "empty": "No subfolders.",
+    "up": "Up one level",
+    "cancel": "Cancel",
+    "select": "Use this folder"
+  },
+  "errors": {
+    "invalid-credentials": "Wrong email, password or verification code.",
+    "plan-not-allowed": "Your Internxt plan doesn't include access from this app.",
+    "not-logged-in": "Log in to your Internxt account.",
+    "invalid-local-root-path": "Choose a folder that exists on a NAS volume.",
+    "folder-not-found": "That folder doesn't exist or is outside the NAS volumes.",
+    "folder-not-writable": "The app has no read and write permission on that folder. On Synology, grant it in Control Panel > Shared Folder > Edit > Permissions > System internal user > InternxtSync.",
+    "action-failed": "A change could not be applied ({{detail}}).",
+    "dsm-session-required": "Log in to DSM to use Internxt Sync.",
+    "dsm-admin-required": "Only NAS administrators can use Internxt Sync.",
+    "app-not-running": "Internxt Sync is not running. Start it from Package Center.",
+    "unknown": "Couldn't connect to Internxt. Please try again."
+  }
+}
